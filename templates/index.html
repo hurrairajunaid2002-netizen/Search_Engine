@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Promptivia | Hybrid Search</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --muted: #64748b; --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --text-color: #0f172a; --border: #e2e8f0; --input-bg: #ffffff;
+      --nav-bg: rgba(255, 255, 255, 0.8);
+    }
+    [data-theme="dark"] {
+      --bg: #0b0f1a; --card: #161e2d; --muted: #94a3b8; --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.15);
+      --text-color: #f1f5f9; --border: #2d3748; --input-bg: #1e293b;
+      --nav-bg: rgba(11, 15, 26, 0.8);
+    }
+
+    body { background: var(--bg); color: var(--text-color); font-family: 'Inter', sans-serif; transition: background 0.3s ease, color 0.3s ease; min-height: 100vh; padding-top: 80px; }
+    
+    .main-nav { 
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1050;
+      backdrop-filter: blur(12px); background: var(--nav-bg);
+      border-bottom: 1px solid var(--border); padding: 0.75rem 2rem;
+    }
+    .nav-container { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    
+    .logo-sq { 
+      width: 40px; height: 40px; 
+      background: linear-gradient(135deg, var(--accent), #7c3aed); 
+      color: white; border-radius: 10px; display: grid; place-items: center; 
+      font-family: 'Outfit', sans-serif; font-size: 1.2rem; font-weight: 800; 
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    }
+
+    /* Unified Search Card */
+    .search-card { 
+      max-width: 950px; margin: 0 auto; background: var(--card); padding: 1rem; 
+      border-radius: 20px; border: 1px solid var(--border);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 10px 30px -10px rgba(0,0,0,0.05);
+    }
+    .search-card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 20px 40px -15px rgba(0,0,0,0.1); }
+    .search-card:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+
+    .form-control, .form-select { 
+      background-color: var(--input-bg); color: var(--text-color); border-radius: 12px; border: 1px solid var(--border);
+    }
+
+    /* FIX: Placeholder visibility for Dark Theme */
+    .form-control::placeholder { color: var(--muted); opacity: 1; }
+
+    .form-control:focus, .form-select:focus { background-color: var(--input-bg); color: var(--text-color); border-color: var(--accent); box-shadow: none; }
+    .form-select option { background: var(--card); color: var(--text-color); }
+
+    .suggestions-list {
+      position: absolute; top: 105%; left: 0; right: 0; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px; z-index: 1000;
+      list-style: none; padding: 0.5rem; margin: 0; display: none; 
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); overflow: hidden;
+    }
+    .suggestions-list li { padding: 12px 18px; cursor: pointer; border-radius: 10px; color: var(--text-color); transition: 0.2s; }
+    .suggestions-list li:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .result-item { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem; transition: 0.2s; }
+    .result-item.clickable:hover { border-color: var(--accent); cursor: pointer; transform: scale(1.01); background: var(--accent-soft); }
+    
+    .result-link { color: var(--accent); font-size: 1.15rem; font-weight: 700; text-decoration: none; display: block; margin-bottom: 0.25rem; }
+    .result-link:hover { text-decoration: underline; }
+    
+    .offline-badge { 
+      background: var(--accent-soft); color: var(--accent); 
+      font-size: 0.65rem; font-weight: 800; padding: 4px 10px; border-radius: 20px; 
+      text-transform: uppercase; margin-bottom: 12px; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .text-muted { color: var(--muted) !important; }
+
+    .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.25rem; }
+    .video-row { display: flex; gap: 1.5rem; align-items: flex-start; }
+    .video-thumb { flex: 0 0 240px; border-radius: 12px; overflow: hidden; height: 135px; border: 1px solid var(--border); }
+
+    .lib-item { 
+      display: flex; align-items: center; gap: 12px; background: var(--card); 
+      border: 1px solid var(--border); padding: 12px 18px; border-radius: 14px; 
+      font-size: 0.9rem; cursor: pointer; transition: 0.2s; 
+    }
+    .lib-item:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 15px -5px rgba(0,0,0,0.1); }
+    .lib-item span { flex-grow: 1; font-weight: 600; color: var(--text-color); }
+    .btn-del { color: #ef4444; opacity: 0.6; transition: 0.2s; border: none; background: none; font-size: 1.1rem; }
+    .btn-del:hover { opacity: 1; transform: scale(1.2); }
+
+    .switch { width: 50px; height: 26px; background: #e2e8f0; border-radius: 20px; position: relative; cursor: pointer; border: 1px solid var(--border); }
+    .switch .dot { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: white; border-radius: 50%; transition: 0.3s; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    [data-theme="dark"] .switch { background: var(--accent); }
+    [data-theme="dark"] .switch .dot { left: 26px; color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <nav class="main-nav">
+    <div class="nav-container">
+      <div class="d-flex align-items-center gap-3">
+        <div class="logo-sq">P</div>
+        <div class="fw-bold fs-5 brand-name">Promptivia Search Engine</div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <label for="fileUpload" class="btn btn-sm btn-outline-primary fw-bold px-3">
+          <i class="bi bi-cloud-arrow-up-fill"></i> Upload
+        </label>
+        <input type="file" id="fileUpload" hidden accept=".pdf,.docx,.txt">
+        <div class="switch" id="themeToggle"><div class="dot"><i class="bi bi-sun-fill"></i></div></div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mt-4">
+    <div class="search-card mb-5">
+      <form action="/" method="get" id="searchForm" class="row g-2">
+        <div class="col-md-7 position-relative">
+          <input type="text" name="q" id="searchBox" class="form-control form-control-lg" placeholder="Search web or your docs..." value="{{ q }}" autocomplete="off">
+          <ul id="suggestions" class="suggestions-list"></ul>
+        </div>
+        <div class="col-md-3">
+          <select name="type" class="form-select form-select-lg">
+            <option value="web" {% if search_type == 'web' %}selected{% endif %}>🌐 Web Results</option>
+            <option value="image" {% if search_type == 'image' %}selected{% endif %}>🖼️ Image Search</option>
+            <option value="video" {% if search_type == 'video' %}selected{% endif %}>🎥 Video Search</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-grid">
+          <button class="btn btn-primary btn-lg fw-bold">Search</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="librarySection" class="mb-5" style="display: {{ 'none' if q else 'block' }};">
+      <h6 class="text-muted text-uppercase small mb-3 fw-bold letter-spacing-1">Your Document Library</h6>
+      <div id="libList" class="d-flex flex-wrap gap-3"></div>
+    </div>
+
+    <div id="offlineResults"></div>
+
+    {% if q %}
+    <div class="mt-4">
+      <h5 class="mb-4 opacity-75">Results for <span class="text-primary fw-bold">"{{ q }}"</span></h5>
+      
+      {% if search_type == "image" %}
+        <div class="image-grid">
+          {% for r in results %}
+          <div class="result-item p-2">
+            <a href="{{ r.link }}" target="_blank"><img src="{{ r.image.thumbnailLink if r.image else '' }}" class="w-100" style="height:160px; object-fit:cover; border-radius:12px;"></a>
+            <div class="pt-3 px-1 small fw-bold text-truncate">{{ r.title }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      {% elif search_type == "video" %}
+        {% for r in results %}
+        <div class="result-item video-row">
+          <div class="video-thumb"><img src="{{ r.pagemap.cse_thumbnail[0].src if r.pagemap and r.pagemap.cse_thumbnail else '' }}"></div>
+          <div>
+            <a href="{{ r.link }}" class="result-link" target="_blank">{{ r.title }}</a>
+            <p class="text-muted small mt-2 line-clamp-2">{{ r.snippet }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        {% for r in results %}
+        <div class="result-item">
+          <div class="text-success small mb-1 d-flex align-items-center gap-1">
+            <i class="bi bi-globe-americas"></i> {{ r.displayLink }}
+          </div>
+          <a href="{{ r.link }}" class="result-link" target="_blank">{{ r.title }}</a>
+          <p class="text-muted small mt-2">{{ r.snippet | safe }}</p>
+        </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.14.305/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/minisearch@6.1.0/dist/umd/index.min.js"></script>
+
+  <script>
+    /* LOGIC REMAINS IDENTICAL TO ORIGINAL */
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.14.305/pdf.worker.min.js';
+    const miniSearch = new MiniSearch({ fields: ['title', 'text'], storeFields: ['title', 'text', 'id'] });
+
+    let db;
+    const dbReq = indexedDB.open("PromptiviaDB", 1);
+    dbReq.onupgradeneeded = e => { e.target.result.createObjectStore("docs", { keyPath: "id", autoIncrement: true }); };
+    dbReq.onsuccess = e => { db = e.target.result; loadDocs(); };
+
+    async function loadDocs() {
+      const tx = db.transaction("docs", "readonly");
+      const docs = await new Promise(r => tx.objectStore("docs").getAll().onsuccess = e => r(e.target.result));
+      miniSearch.removeAll();
+      if(docs.length) miniSearch.addAll(docs);
+      renderLibrary(docs);
+      runOfflineSearch();
+    }
+
+    function renderLibrary(docs) {
+      document.getElementById('libList').innerHTML = docs.map(d => `
+        <div class="lib-item" onclick="viewDoc(${d.id})">
+            <span><i class="bi bi-file-earmark-text-fill text-primary"></i> ${d.title}</span> 
+            <button class="btn-del" onclick="event.stopPropagation(); deleteDoc(${d.id})"><i class="bi bi-x-circle-fill"></i></button>
+        </div>
+      `).join('') || '<span class="text-muted small">No documents uploaded.</span>';
+    }
+
+    window.viewDoc = async (id) => {
+      const tx = db.transaction("docs", "readonly");
+      const doc = await new Promise(r => tx.objectStore("docs").get(id).onsuccess = e => r(e.target.result));
+      if (doc && doc.fileBlob) {
+        const url = URL.createObjectURL(doc.fileBlob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+    };
+
+    window.deleteDoc = id => {
+      const tx = db.transaction("docs", "readwrite");
+      tx.objectStore("docs").delete(id);
+      tx.oncomplete = () => loadDocs();
+    };
+
+    document.getElementById('fileUpload').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      let text = "";
+      if (file.type === "application/pdf") {
+        const pdf = await pdfjsLib.getDocument(await file.arrayBuffer()).promise;
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          text += (await page.getTextContent()).items.map(s => s.str).join(' ') + " ";
+        }
+      } else if (file.name.endsWith('.docx')) {
+        const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        text = res.value;
+      } else { text = await file.text(); }
+      
+      const tx = db.transaction("docs", "readwrite");
+      tx.objectStore("docs").add({ title: file.name, text: text, fileBlob: file });
+      tx.oncomplete = () => { loadDocs(); e.target.value = ''; };
+    };
+
+    const searchBox = document.getElementById('searchBox');
+    const sList = document.getElementById('suggestions');
+    searchBox.oninput = async () => {
+      const val = searchBox.value.trim();
+      if(val.length < 2) { sList.style.display = 'none'; return; }
+      const local = miniSearch.search(val).slice(0, 3).map(m => `📄 ${m.title}`);
+      let web = [];
+      try { web = await (await fetch(`/suggest?q=${val}`)).json(); } catch {}
+      const combined = [...local, ...web].slice(0, 8);
+      sList.innerHTML = combined.map(s => `<li>${s}</li>`).join('');
+      sList.style.display = combined.length ? 'block' : 'none';
+      sList.querySelectorAll('li').forEach(li => {
+        li.onclick = () => { searchBox.value = li.innerText.replace('📄 ', ''); document.getElementById('searchForm').submit(); };
+      });
+    };
+
+    function runOfflineSearch() {
+      const q = new URLSearchParams(window.location.search).get('q');
+      if(!q) return;
+      const res = miniSearch.search(q);
+      if(res.length) {
+        document.getElementById('offlineResults').innerHTML = `<h6 class="text-primary small fw-bold mb-3"><i class="bi bi-hdd-fill"></i> LIBRARY MATCHES</h6>` + 
+        res.map(r => `
+            <div class="result-item clickable" onclick="viewDoc(${r.id})" style="border-left: 4px solid var(--accent)">
+                <span class="offline-badge"><i class="bi bi-shield-check"></i> Local Archive</span>
+                <div class="fw-bold text-primary fs-5">${r.title}</div>
+                <p class="small text-muted mb-0 mt-2">${r.text.substring(0, 220)}...</p>
+            </div>
+        `).join('');
+      }
+    }
+
+    const toggle = document.getElementById('themeToggle');
+    const applyTheme = (theme) => {
+      const dot = toggle.querySelector('.dot');
+      if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        dot.innerHTML = '<i class="bi bi-moon-stars-fill"></i>';
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        dot.innerHTML = '<i class="bi bi-sun-fill"></i>';
+      }
+      localStorage.setItem('theme', theme);
+    };
+
+    toggle.onclick = () => {
+      const currentTheme = document.documentElement.hasAttribute('data-theme') ? 'dark' : 'light';
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    };
+    applyTheme(localStorage.getItem('theme') || 'light');
+  </script>
+</body>
+</html>
